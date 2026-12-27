@@ -1,0 +1,42 @@
+// Lớp dữ liệu: Firebase Authentication + Cloud Firestore.
+// Mỗi người có một vùng riêng: users/{uid}/tasks, users/{uid}/tops, users/{uid}/left.
+// Cấu hình lấy từ /__/firebase/init.json do Firebase Hosting tự cung cấp, nên repo không chứa khóa nào.
+import{initializeApp}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import{getAuth,connectAuthEmulator,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signOut}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import{initializeFirestore,connectFirestoreEmulator,persistentLocalCache,persistentMultipleTabManager,collection,doc,query,where,onSnapshot,getDocs,setDoc,updateDoc,deleteDoc,writeBatch}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+const local=['localhost','127.0.0.1'].includes(location.hostname);
+const config=local?{projectId:'demo-todo',apiKey:'demo',authDomain:'localhost'}:await(await fetch('/__/firebase/init.json')).json();
+const app=initializeApp(config),auth=getAuth(app);
+const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+if(local){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080)}
+
+export const signIn=()=>signInWithPopup(auth,new GoogleAuthProvider);
+export const signOutUser=()=>signOut(auth);
+export const onUser=fn=>onAuthStateChanged(auth,u=>fn(u?open(u.uid):null));
+
+function open(uid){
+  const col=n=>collection(db,'users',uid,n),ref=(n,id)=>doc(db,'users',uid,n,id);
+  const read=s=>s.docs.map(d=>({...d.data(),id:d.id}));
+  return{
+    watch:(n,from,to,next,fail)=>onSnapshot(query(col(n),where('date','>=',from),where('date','<=',to)),{includeMetadataChanges:true},s=>next(read(s),s.metadata.fromCache),fail),
+    add:t=>setDoc(doc(col('tasks')),t),
+    update:(id,v)=>updateDoc(ref('tasks',id),v),
+    remove:id=>deleteDoc(ref('tasks',id)),
+    restore:({id,...t})=>setDoc(ref('tasks',id),t),
+    setTop:t=>setDoc(ref('tops',t.group+'_'+t.date),{date:t.date,group:t.group,task:t.id}),
+    // Chuyển việc chưa xong của các ngày trước sang `today`, để lại dấu ở ngày cũ cho phần chấm điểm.
+    async rollover(today){
+      const q=await getDocs(query(col('tasks'),where('done','==',false)));
+      if(q.metadata.fromCache)return 0; // chưa có mạng: không quyết định dựa trên bản lưu cũ
+      const old=read(q).filter(t=>t.date<today);if(!old.length)return 0;
+      const min=old.reduce((a,t)=>t.date<a?t.date:a,today);
+      const tops=Object.fromEntries(read(await getDocs(query(col('tops'),where('date','>=',min),where('date','<',today)))).map(d=>[d.id,d.task]));
+      for(let i=0;i<old.length;i+=200){const b=writeBatch(db);
+        for(const t of old.slice(i,i+200)){
+          b.set(ref('left',t.id+'_'+t.date),{date:t.date,group:t.group,task:t.id,title:t.title,top:tops[t.group+'_'+t.date]===t.id});
+          b.update(ref('tasks',t.id),{date:today,from:t.from||t.date,moves:(t.moves||0)+1})}
+        await b.commit()}
+      return old.length;
+    }};
+}

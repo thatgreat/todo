@@ -1,0 +1,117 @@
+import{onUser,signIn,signOutUser}from'./store.js';
+
+const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const day=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const plus=(k,n)=>{const d=day(k);d.setDate(d.getDate()+n);return key(d)};
+const monday=k=>plus(k,-((day(k).getDay()+6)%7));
+const today=()=>key(new Date()),dm=k=>+k.slice(8)+'/'+ +k.slice(5,7);
+const weekNo=m=>{const t=day(plus(m,3));return 1+Math.round((day(plus(m,0))-day(monday(t.getFullYear()+'-01-04')))/6048e5)};
+const NAMES=['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật'],SHORT=['T2','T3','T4','T5','T6','T7','CN'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CHECK='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M7.8 12.3l3 3 5.5-6"/></svg>',STAR='<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg>';
+let group='cty',date=today(),showDone=false,tasks=[],tops={},left=[],store=null,rolling=false,loaded=0,stop=[],wk='',timer,err='',editing=null,seen=today();
+try{if(localStorage.getItem('nhom')==='canhan')group='canhan'}catch{}
+
+const topOf=(g,k)=>{const id=tops[g+'_'+k];return id&&tasks.some(t=>t.id===id&&t.group===g&&t.date===k)?id:null};
+const inDay=k=>tasks.filter(t=>t.group===group&&t.date===k);
+// việc từng nằm ở ngày k nhưng chưa xong và đã được chuyển đi
+const movedFrom=(g,k)=>left.filter(x=>x.group===g&&x.date===k&&!tasks.some(t=>t.id===x.task&&t.date===k));
+function stats(gs,k){ // việc quan trọng nhất tính gấp đôi
+  let all=0,done=0,w=0,got=0,top='none';
+  for(const g of gs){const id=topOf(g,k);
+    for(const t of tasks)if(t.group===g&&t.date===k){const v=t.id===id?2:1;all++;w+=v;if(t.done){done++;got+=v}if(v===2)top=t.done?'done':'open'}
+    for(const x of movedFrom(g,k)){all++;w+=x.top?2:1;if(x.top&&top==='none')top='open'}}
+  return{all,done,top,pct:w?Math.round(got/w*100):0}}
+const verdict=p=>p>=90?'Xuất sắc':p>=70?'Tốt':p>=50?'Đạt':'Cần cải thiện';
+
+function render(){
+  const f=document.activeElement?.dataset?.k,mon=monday(date),now=today();
+  document.body.className=group;
+  document.querySelectorAll('#groups [data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===group));
+  $('wt').innerHTML=`Tuần ${weekNo(mon)} <span>${dm(mon)} – ${dm(plus(mon,6))}/${plus(mon,6).slice(0,4)}</span>`;
+  if($('go')!==document.activeElement)$('go').value=date;
+  $('days').innerHTML=NAMES.map((n,i)=>{const k=plus(mon,i),l=inDay(k),o=l.filter(t=>!t.done).length,id=topOf(group,k),mv=movedFrom(group,k),t=l.find(t=>t.id===id)||mv.find(x=>x.top);
+    const c=k<now&&l.length+mv.length?stats([group],k).pct+'%':!l.length?'':o?o+'<span class="l"> việc</span>':'Xong';
+    return `<button data-k="d${i}" data-d="${k}" class="${k===now?'now':''}" aria-pressed="${k===date}"${k===now?' aria-current="date"':''}><small><span class="l">${n}</span><span class="s">${SHORT[i]}</span></small><b>${+k.slice(8)}</b><small>${c}</small>${t?`<em class="${t.done?'done':''}" title="Quan trọng nhất: ${esc(t.title)}"><span>${esc(t.title)}</span></em>`:o?'<em class="no" title="Chưa chọn việc quan trọng nhất"><span>Chưa chọn sao</span></em>':''}</button>`}).join('');
+  $('title').textContent=(date===now?'Hôm nay, ':'')+(date===now?NAMES[(day(date).getDay()+6)%7].toLowerCase():NAMES[(day(date).getDay()+6)%7])+' '+dm(date);
+  const l=inDay(date),id=topOf(group,date);
+  l.sort((a,b)=>(b.id===id)-(a.id===id)||a.created-b.created||(a.id<b.id?-1:1));
+  const o=l.filter(t=>!t.done),d=l.filter(t=>t.done);
+  const row=t=>{const s=t.id===id,n=esc(t.title);return `<li data-id="${esc(t.id)}" class="${t.done?'done ':''}${s?'top':''}"><button class="ic chk" data-a="done" data-k="c${esc(t.id)}" role="checkbox" aria-checked="${!!t.done}" aria-label="Đã xong: ${n}">${CHECK}</button><button class="t" data-a="edit" data-k="t${esc(t.id)}"><span>${n}</span>${t.from&&!t.done?`<small>Chuyển từ ${dm(String(t.from))}${t.moves>1?`, đã dời ${+t.moves} lần`:''}</small>`:''}${t.note?`<small>${esc(t.note)}</small>`:''}</button><button class="ic star" data-a="top" data-k="s${esc(t.id)}" aria-pressed="${s}" aria-label="Việc quan trọng nhất: ${n}" title="Việc quan trọng nhất trong ngày">${STAR}</button></li>`};
+  $('open').innerHTML=o.map(row).join('');$('done').innerHTML=d.map(row).join('');
+  $('dt').hidden=!d.length;$('dt').setAttribute('aria-expanded',showDone);$('dt').lastElementChild.textContent='Đã xong '+d.length;$('done').hidden=!showDone;
+  const s=stats([group],date),both=stats(['cty','canhan'],date),mv=movedFrom(group,date),past=date<now;
+  $('rate').hidden=loaded<3||!s.all||date>now;
+  $('pct').textContent=s.pct+'%';$('bar').firstElementChild.style.width=s.pct+'%';
+  $('verdict').textContent=past||s.pct>=50?verdict(s.pct):`Còn ${s.all-s.done} việc`;
+  $('facts').textContent=`Xong ${s.done}/${s.all} việc. Việc quan trọng nhất: ${{done:'đã xong',open:'chưa xong',none:'chưa chọn'}[s.top]}.`;
+  $('how').textContent=(past?'Kết quả cuối ngày.':'Tạm tính đến lúc này, chốt khi hết ngày.')+(both.all>s.all?` Cả hai nhóm: ${both.pct}%.`:'')+' Việc quan trọng nhất tính gấp đôi.';
+  $('moved').hidden=!mv.length;$('moved').lastElementChild.innerHTML=mv.map(x=>`<li class="${x.top?'top':''}">${esc(x.title)}</li>`).join('');
+  $('sum').textContent=date>now&&l.length?`Xong ${d.length}/${l.length} việc`:'';
+  $('ask').hidden=!!id||!o.length||past;
+  $('msg').textContent=err||(loaded<3?'Đang tải việc…':mv.length&&!l.length?'':!l.length?'Chưa có việc nào trong ngày này. Gõ tên việc ở ô trên rồi nhấn Enter.':!o.length&&!mv.length?'Đã xong hết việc trong ngày.':'');
+  $('msg').hidden=!$('msg').textContent;
+  if(f&&document.activeElement===document.body)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
+}
+
+function watch(){ // theo dõi đúng tuần đang xem
+  const m=monday(date);if(!store||m===wk)return;
+  wk=m;stop.forEach(s=>s());tasks=[];tops={};left=[];loaded=0;err='';clearTimeout(timer);
+  const got=new Set;
+  const fail=()=>{clearTimeout(timer);err='Không đọc được dữ liệu. Hãy tải lại trang.';render()};
+  // Mất mạng: hiện bản lưu trên máy, thay đổi được gửi đi khi có mạng lại
+  timer=setTimeout(()=>{loaded=3;err='Đang ngoại tuyến. Thay đổi được lưu trên máy này và sẽ đồng bộ khi có mạng.';render()},5000);
+  const sub=(col,put)=>store.watch(col,m,plus(m,6),(docs,cached)=>{put(docs);
+    if(!cached){got.add(col);if(got.size===3){clearTimeout(timer);err='';loaded=3}}render()},fail);
+  stop=[sub('tasks',ds=>tasks=ds),sub('tops',ds=>tops=Object.fromEntries(ds.map(d=>[d.id,d.task]))),sub('left',ds=>left=ds)];
+}
+const go=k=>{if(!/^\d{4}-\d\d-\d\d$/.test(k))return;date=k;showDone=false;watch();render()};
+
+// Firestore áp dụng thay đổi trên máy ngay và tự gửi lại khi có mạng, nên không chờ máy chủ.
+const save=p=>p.catch(()=>toast('Chưa lưu được thay đổi. Hãy thử lại.'));
+let tt;function toast(m,undo){clearTimeout(tt);const b=$('toast').lastElementChild;$('toast').firstElementChild.textContent=m;b.hidden=!undo;b.onclick=()=>{$('toast').hidden=true;undo()};$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,7000)}
+
+// Chuyển mọi việc chưa xong của các ngày trước sang hôm nay. Ghi dấu ở ngày cũ trước để còn chấm điểm ngày đó.
+async function rollover(){
+  if(!store||rolling)return;rolling=true;
+  try{const n=await store.rollover(today());if(n)toast(`Đã chuyển ${n} việc chưa xong sang hôm nay.`)}
+  catch{toast('Chưa chuyển được việc chưa xong sang hôm nay. Sẽ thử lại khi mở lại trang.')}
+  finally{rolling=false}
+}
+
+$('groups').onclick=e=>{const g=e.target.dataset.g;if(!g)return;group=g;showDone=false;try{localStorage.setItem('nhom',g)}catch{}render()};
+$('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b)go(b.dataset.d)};
+$('prev').onclick=()=>go(plus(date,-7));$('next').onclick=()=>go(plus(date,7));$('now').onclick=()=>go(today());
+$('go').onchange=e=>e.target.value&&go(e.target.value);
+$('dt').onclick=()=>{showDone=!showDone;render()};
+$('add').onsubmit=e=>{e.preventDefault();const title=$('new').value.trim();if(!title||!store)return;
+  $('new').value='';$('new').focus();
+  save(store.add({title,note:'',group,date,done:false,created:Date.now()}))};
+document.querySelector('main').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const t=tasks.find(t=>t.id===b.closest('li').dataset.id);if(!t)return;
+  if(b.dataset.a==='done')save(store.update(t.id,{done:!t.done}));
+  else if(b.dataset.a==='edit')openEdit(t,t);
+  else if(topOf(t.group,t.date)===t.id)toast('Mỗi ngày cần có 1 việc quan trọng nhất. Muốn đổi, nhấn ngôi sao ở việc khác.');
+  else save(store.setTop(t));
+});
+function openEdit(t,v){editing=t;$('eTitle').value=v.title;$('eDate').value=v.date;$('eGroup').value=v.group;$('eNote').value=v.note||'';if(!$('dlg').open)$('dlg').showModal()}
+const vals=()=>({title:$('eTitle').value.trim(),date:$('eDate').value,group:$('eGroup').value,note:$('eNote').value.trim()});
+$('edit').onsubmit=e=>{e.preventDefault();const t=editing,v=vals();if(!v.title||!v.date)return;$('dlg').close();
+  const old={title:t.title,date:t.date,group:t.group,note:t.note||''};if(JSON.stringify(old)===JSON.stringify({title:v.title,date:v.date,group:v.group,note:v.note}))return;
+  save(store.update(t.id,v));if(v.date!==t.date||v.group!==t.group)toast(`Đã chuyển sang ${v.group==='cty'?'Cty':'Cá nhân'}, ngày ${dm(v.date)}.`,()=>save(store.update(t.id,{date:t.date,group:t.group})))};
+$('eDel').onclick=()=>{const t=editing;$('dlg').close();save(store.remove(t.id));toast('Đã xóa việc.',()=>save(store.restore(t)))};
+$('eCancel').onclick=()=>$('dlg').close();$('dlg').onclose=()=>editing=null;
+function tick(){const n=today();if(n===seen)return;const was=seen;seen=n;if(date===was)go(n);else render();rollover()}
+setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();rollover()}});
+
+// Đăng nhập xong mới mở dữ liệu của người đó; đăng xuất thì dọn sạch màn hình
+onUser(s=>{
+  stop.forEach(f=>f());stop=[];clearTimeout(timer);wk='';store=s;tasks=[];tops={};left=[];err='';
+  $('login').hidden=!!s;document.querySelector('main').hidden=!s;
+  if(!s){if($('dlg').open)$('dlg').close();return}
+  watch();render();rollover();
+});
+$('signin').onclick=async()=>{$('lerr').textContent='';try{await signIn()}catch(e){
+  if(!/popup-closed|cancelled-popup/.test(e?.code))$('lerr').textContent=e?.code==='auth/popup-blocked'?'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép rồi thử lại.':'Chưa đăng nhập được. Hãy kiểm tra mạng rồi thử lại.'}};
+$('user').onclick=()=>signOutUser();
