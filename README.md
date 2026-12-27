@@ -17,24 +17,18 @@ Dùng Cloud Firestore của Firebase, cùng Firebase Authentication và Firebase
 | `users/{uid}/tops/{nhóm}_{ngày}` | Việc quan trọng nhất của nhóm trong ngày |
 | `users/{uid}/left/{id}_{ngày}` | Việc chưa xong đã chuyển đi, dùng để chấm điểm ngày cũ |
 
-## Đưa lên mạng lần đầu
+## Đưa lên mạng
 
-Cần Node.js 22 trở lên.
+Không cần cài gì trên máy.
 
-1. Vào [Firebase Console](https://console.firebase.google.com) và tạo một project (gói Spark, miễn phí).
-2. Mở **Authentication**, bật đăng nhập **Google**.
-3. Mở **Firestore Database**, tạo cơ sở dữ liệu ở chế độ production, vị trí `asia-southeast1` (Singapore). Không đổi được vị trí về sau.
-4. Mở **Project settings**, thêm một **Web app** và chọn kèm Firebase Hosting.
-5. Trong thư mục mã nguồn, chạy:
+1. Vào [Firebase Console](https://console.firebase.google.com), tạo một project (gói Spark, miễn phí). Mở **Authentication** và bật đăng nhập **Google**.
+2. Mở [Google Cloud Shell](https://shell.cloud.google.com) bằng cùng tài khoản Google, rồi chạy:
 
 ```
-npm install
-npx firebase login
-npx firebase use --add
-npm run deploy
+git clone https://github.com/thatgreat/todo && bash todo/setup.sh
 ```
 
-Lệnh cuối in ra địa chỉ trang. Những lần sửa sau chỉ cần `npm run deploy`.
+`setup.sh` tạo Firestore ở Singapore nếu chưa có, đưa trang và quy tắc bảo mật lên, rồi in ra địa chỉ trang. Để cập nhật về sau: `cd todo && git pull && bash setup.sh`.
 
 ## Chạy trên máy
 
