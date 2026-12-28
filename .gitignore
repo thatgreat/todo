@@ -5,3 +5,4 @@ ios/build/
 ios/out/
 ios/*.xcodeproj/
 ios/App/Info.plist
+firebase.auth.json

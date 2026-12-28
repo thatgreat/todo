@@ -1,4 +1,4 @@
-# Việc theo tuần
+# Todo
 
 Ứng dụng quản lý công việc cá nhân, gồm 2 nhóm Cty và Cá nhân. Mỗi nhóm chia theo tuần, mỗi ngày có một danh sách việc.
 
@@ -21,14 +21,14 @@ Dùng Cloud Firestore của Firebase, cùng Firebase Authentication và Firebase
 
 Không cần cài gì trên máy.
 
-1. Vào [Firebase Console](https://console.firebase.google.com), tạo một project (gói Spark, miễn phí). Mở **Authentication** và bật đăng nhập **Google**.
+1. Vào [Firebase Console](https://console.firebase.google.com), tạo một project (gói Spark, miễn phí).
 2. Mở [Google Cloud Shell](https://shell.cloud.google.com) bằng cùng tài khoản Google, rồi chạy:
 
 ```
 git clone https://github.com/thatgreat/todo && bash todo/setup.sh
 ```
 
-`setup.sh` tạo Firestore ở Singapore nếu chưa có, đưa trang và quy tắc bảo mật lên, rồi in ra địa chỉ trang. Để cập nhật về sau: `cd todo && git pull && bash setup.sh`.
+`setup.sh` tạo Firestore ở Singapore nếu chưa có, bật đăng nhập Google, đưa trang và quy tắc bảo mật lên, rồi in ra địa chỉ trang. Để cập nhật về sau: `cd todo && git pull && bash setup.sh`.
 
 ## Chạy trên máy
 

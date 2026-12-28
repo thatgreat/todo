@@ -1,4 +1,4 @@
-import{onUser,signIn,signOutUser}from'./store.js';
+import{onUser,signIn,signOutUser,redirectError}from'./store.js';
 
 const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
@@ -115,3 +115,10 @@ onUser(s=>{
 $('signin').onclick=async()=>{$('lerr').textContent='';try{await signIn()}catch(e){
   if(!/popup-closed|cancelled-popup/.test(e?.code))$('lerr').textContent=e?.code==='auth/popup-blocked'?'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép rồi thử lại.':'Chưa đăng nhập được. Hãy kiểm tra mạng rồi thử lại.'}};
 $('user').onclick=()=>signOutUser();
+redirectError.then(e=>{if(e)$('lerr').textContent='Chưa đăng nhập được. Hãy thử lại.'});
+
+// Nhập file sao lưu {tasks,tops,left}. Giữ nguyên mã từng việc nên nhập lại không tạo bản trùng.
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!store)return;
+  let d;try{d=JSON.parse(await f.text());if(!Array.isArray(d.tasks))throw 0}catch{return toast('File này không đúng định dạng.')}
+  try{const n=await store.importAll(d);toast(`Đã nhập ${n} việc.`);rollover()}catch{toast('Chưa nhập được. Hãy kiểm tra mạng rồi thử lại.')}};

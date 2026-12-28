@@ -2,8 +2,11 @@
 // Mỗi người có một vùng riêng: users/{uid}/tasks, users/{uid}/tops, users/{uid}/left.
 // Cấu hình lấy từ /__/firebase/init.json do Firebase Hosting tự cung cấp, nên repo không chứa khóa nào.
 import{initializeApp}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import{getAuth,connectAuthEmulator,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signOut}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import{getAuth,connectAuthEmulator,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signInWithRedirect,getRedirectResult,signOut}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import{initializeFirestore,connectFirestoreEmulator,persistentLocalCache,persistentMultipleTabManager,collection,doc,query,where,onSnapshot,getDocs,setDoc,updateDoc,deleteDoc,writeBatch}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+// Đăng nhập chuyển trang chỉ chạy ổn trên iPhone khi trang nằm ở tên miền firebaseapp.com.
+if(location.hostname.endsWith('.web.app')){location.replace(location.href.replace('.web.app','.firebaseapp.com'));await new Promise(()=>{})}
 
 const local=['localhost','127.0.0.1'].includes(location.hostname);
 const config=local?{projectId:'demo-todo',apiKey:'demo',authDomain:'localhost'}:await(await fetch('/__/firebase/init.json')).json();
@@ -11,7 +14,8 @@ const app=initializeApp(config),auth=getAuth(app);
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 if(local){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080)}
 
-export const signIn=()=>signInWithPopup(auth,new GoogleAuthProvider);
+export const signIn=()=>(local?signInWithPopup:signInWithRedirect)(auth,new GoogleAuthProvider);
+export const redirectError=local?Promise.resolve():getRedirectResult(auth).then(()=>{},e=>e);
 export const signOutUser=()=>signOut(auth);
 export const onUser=fn=>onAuthStateChanged(auth,u=>fn(u?open(u.uid):null));
 
@@ -25,6 +29,11 @@ function open(uid){
     remove:id=>deleteDoc(ref('tasks',id)),
     restore:({id,...t})=>setDoc(ref('tasks',id),t),
     setTop:t=>setDoc(ref('tops',t.group+'_'+t.date),{date:t.date,group:t.group,task:t.id}),
+    async importAll(d){
+      const all=['tasks','tops','left'].flatMap(n=>(d[n]||[]).map(({id,...v})=>[ref(n,String(id)),v]));
+      for(let i=0;i<all.length;i+=400){const b=writeBatch(db);all.slice(i,i+400).forEach(([r,v])=>b.set(r,v));await b.commit()}
+      return d.tasks.length;
+    },
     // Chuyển việc chưa xong của các ngày trước sang `today`, để lại dấu ở ngày cũ cho phần chấm điểm.
     async rollover(today){
       const q=await getDocs(query(col('tasks'),where('done','==',false)));

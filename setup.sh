@@ -20,15 +20,15 @@ echo "Trang và quy tắc bảo mật của project được chọn sẽ bị th
 PS3="Nhập số thứ tự của project dùng cho ứng dụng này (Ctrl+C để dừng): "
 select id in "${ids[@]}"; do [ -n "${id:-}" ] && break; done
 [ -n "${id:-}" ] || stop "Chưa chọn project."
-url="https://$id.web.app"
+url="https://$id.firebaseapp.com"
 page=$(curl -fsSL "$url" 2>/dev/null || true)
-if [ -n "$page" ] && ! grep -q "Việc theo tuần" <<<"$page"; then
+if [ -n "$page" ] && ! grep -q "<title>Todo</title>" <<<"$page"; then
   stop "$url đang có một trang khác. Hãy dùng project khác để không ghi đè."
 fi
 
 echo "3/5 Chuẩn bị ứng dụng web và Firestore"
 apps=$(fb apps:list WEB --project "$id" --json) || stop "Không đọc được danh sách ứng dụng web."
-[ -n "$(get 'a=>a.appId' <<<"$apps")" ] || fb apps:create WEB "Viec theo tuan" --project "$id"
+[ -n "$(get 'a=>a.appId' <<<"$apps")" ] || fb apps:create WEB "Todo" --project "$id"
 command -v gcloud >/dev/null && gcloud services enable firestore.googleapis.com --project "$id"
 dbs=$(fb firestore:databases:list --project "$id" --json) || stop "Không đọc được danh sách Firestore."
 get 'd=>d.name' <<<"$dbs" | grep -q '/databases/(default)$' ||
@@ -37,11 +37,20 @@ get 'd=>d.name' <<<"$dbs" | grep -q '/databases/(default)$' ||
 echo "4/5 Đưa quy tắc bảo mật và trang lên"
 fb deploy --only firestore:rules,hosting --project "$id"
 
+echo "Bật đăng nhập Google"
+email=$(gcloud config get-value account 2>/dev/null || true)
+cat > firebase.auth.json <<JSON
+{ "auth": { "providers": { "googleSignIn": { "oAuthBrandDisplayName": "Todo", "supportEmail": "$email", "authorizedRedirectUris": ["$url/__/auth/handler"] } } } }
+JSON
+google=ok
+fb deploy --only auth --project "$id" --config firebase.auth.json || google=
+rm -f firebase.auth.json
+
 echo "5/5 Kiểm tra trang"
 page=$(curl -fsSL "$url") || stop "Chưa mở được $url."
-grep -q "Việc theo tuần" <<<"$page" || stop "$url chưa hiện đúng trang."
+grep -q "<title>Todo</title>" <<<"$page" || stop "$url chưa hiện đúng trang."
 curl -fsSL "$url/__/firebase/init.json" | grep -q '"apiKey"' || stop "Trang chưa nhận được cấu hình Firebase."
 
 echo
 echo "XONG. Địa chỉ trang: $url"
-echo "Nếu chưa bật đăng nhập Google, bật tại: https://console.firebase.google.com/project/$id/authentication/providers"
+[ -n "$google" ] || echo "CÒN 1 VIỆC: bật Google tại https://console.firebase.google.com/project/$id/authentication/providers"
