@@ -131,11 +131,11 @@ async function shrink(file){
     throw new Error('Ảnh quá lớn')}
   finally{URL.revokeObjectURL(url)}
 }
-$('bgb').onclick=()=>$('bgd').showModal();$('bgx').onclick=()=>$('bgd').close();
+$('set').onclick=()=>$('setd').showModal();$('setx').onclick=()=>$('setd').close();
 $('sw').onclick=e=>{const id=e.target.closest('[data-bg]')?.dataset.bg;if(!id||!store)return;setBg({color:id});$('sw').querySelector(`[data-bg=${id}]`).focus()};
 $('pick').onclick=()=>$('pic').click();
 $('pic').onchange=async e=>{const f=e.target.files[0],s=store;e.target.value='';if(!f||!s)return;
-  try{const photo=await shrink(f);if(store===s)setBg({photo})}catch{$('bgd').close();toast('Không mở được ảnh này. Hãy chọn ảnh khác.')}};
+  try{const photo=await shrink(f);if(store===s)setBg({photo})}catch{$('setd').close();toast('Không mở được ảnh này. Hãy chọn ảnh khác.')}};
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
 paint();
 
@@ -143,9 +143,9 @@ paint();
 onUser(s=>{
   stop.forEach(f=>f());stop=[];stopBg?.();stopBg=null;bg={};paint();clearTimeout(timer);wk='';store=s;tasks=[];tops={};left=[];err='';
   $('login').hidden=!!s;document.querySelector('main').hidden=!s;
-  if(!s){for(const d of[$('dlg'),$('bgd')])if(d.open)d.close();return}
+  if(!s){for(const d of[$('dlg'),$('setd')])if(d.open)d.close();return}
   stopBg=s.watchBg(v=>{bg=v;paint()});
-  watch();render();rollover();
+  $('who').textContent=s.email;watch();render();rollover();
 });
 $('signin').onclick=async()=>{$('lerr').textContent='';try{await signIn()}catch(e){
   if(!/popup-closed|cancelled-popup/.test(e?.code))$('lerr').textContent=e?.code==='auth/popup-blocked'?'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép rồi thử lại.':'Chưa đăng nhập được. Hãy kiểm tra mạng rồi thử lại.'}};
@@ -154,6 +154,6 @@ redirectError.then(e=>{if(e)$('lerr').textContent='Chưa đăng nhập được.
 
 // Nhập file sao lưu {tasks,tops,left}. Giữ nguyên mã từng việc nên nhập lại không tạo bản trùng.
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!store)return;
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!store)return;$('setd').close();
   let d;try{d=JSON.parse(await f.text());if(!Array.isArray(d.tasks))throw 0}catch{return toast('File này không đúng định dạng.')}
   try{const n=await store.importAll(d);toast(`Đã nhập ${n} việc.`);rollover()}catch{toast('Chưa nhập được. Hãy kiểm tra mạng rồi thử lại.')}};

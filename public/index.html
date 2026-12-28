@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="style.css">
 </head><body><section id="login" hidden><h1>Todo</h1><p>Đăng nhập để xem công việc của bạn trên mọi máy.</p><button class="go" id="signin">Đăng nhập bằng Google</button><p id="lerr" role="alert"></p><p><a href="Todo.mobileconfig">Cài biểu tượng Todo lên iPhone</a></p></section>
 <main hidden>
-<nav id="groups" aria-label="Nhóm công việc"><button data-g="cty">Cty</button><button data-g="canhan">Cá nhân</button><button class="sm" id="bgb">Nền</button><button class="sm" id="user">Đăng xuất</button></nav>
+<nav id="groups" aria-label="Nhóm công việc"><button data-g="cty">Cty</button><button data-g="canhan">Cá nhân</button><button class="ic" id="set" aria-label="Cài đặt" title="Cài đặt"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></nav>
 <section id="week" aria-label="Tuần">
 <button class="ic" id="prev" aria-label="Tuần trước"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
 <button class="ic" id="next" aria-label="Tuần sau"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -26,14 +26,15 @@
 <button id="dt" aria-expanded="false" aria-controls="done" hidden><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span></span></button>
 <ul id="done" hidden></ul>
 <section id="moved" hidden><h2>Chưa xong, đã chuyển sang ngày sau</h2><ul></ul></section>
-<footer><button id="imp">Nhập việc từ bản cũ</button><input type="file" id="file" accept=".json,application/json" hidden></footer>
 </main>
 <dialog id="dlg" aria-labelledby="dh"><form id="edit"><h2 id="dh">Sửa việc</h2>
 <label>Tên việc<input id="eTitle" required maxlength="500" autocomplete="off"></label>
 <div class="two"><label>Ngày<input type="date" id="eDate" required></label><label>Nhóm<select id="eGroup"><option value="cty">Cty</option><option value="canhan">Cá nhân</option></select></label></div>
 <label>Ghi chú<textarea id="eNote" rows="3" maxlength="5000"></textarea></label>
 <div class="act"><button type="button" class="del" id="eDel">Xóa</button><button type="button" id="eCancel">Hủy</button><button class="go">Lưu</button></div></form></dialog>
-<dialog id="bgd" aria-labelledby="bh"><h2 id="bh">Chọn nền</h2><div id="sw"></div>
-<input type="file" id="pic" accept="image/*" hidden><div class="act"><button id="pick">Dùng ảnh của bạn</button><button class="go" id="bgx">Xong</button></div></dialog>
+<dialog id="setd" aria-labelledby="sh"><div class="top"><h2 id="sh">Cài đặt</h2><button class="go" id="setx">Xong</button></div>
+<h3>Tài khoản</h3><div class="line"><span id="who"></span><button id="user">Đăng xuất</button></div>
+<h3>Nền</h3><div id="sw"></div><button id="pick">Dùng ảnh của bạn</button><input type="file" id="pic" accept="image/*" hidden>
+<h3>Dữ liệu</h3><button id="imp">Nhập việc từ bản cũ</button><input type="file" id="file" accept=".json,application/json" hidden></dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>Hoàn tác</button></div>
 <script type="module" src="app.js"></script></body></html>

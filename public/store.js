@@ -17,7 +17,7 @@ if(local){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true
 export const signIn=()=>(local?signInWithPopup:signInWithRedirect)(auth,new GoogleAuthProvider);
 export const redirectError=local?Promise.resolve():getRedirectResult(auth).then(()=>{},e=>e);
 export const signOutUser=()=>signOut(auth);
-export const onUser=fn=>onAuthStateChanged(auth,u=>fn(u?open(u.uid):null));
+export const onUser=fn=>onAuthStateChanged(auth,u=>fn(u?{...open(u.uid),email:u.email||''}:null));
 
 function open(uid){
   const col=n=>collection(db,'users',uid,n),ref=(n,id)=>doc(db,'users',uid,n,id);
