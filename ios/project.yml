@@ -23,7 +23,19 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        # Địa chỉ trang cần mở. Bản .ipa gửi cho người dùng được điền địa chỉ riêng ở đây.
-        AppURL: https://claude.ai/login
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: ViecTheoTuan }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.thatgreat.viectheotuan.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  ViecTheoTuan:
+    build: { targets: { ViecTheoTuan: all } }
+    test: { targets: [UITests] }

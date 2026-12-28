@@ -25,19 +25,12 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/ViecTheoTuan.app out/Payload/
           (cd out && zip -qry ViecTheoTuan.ipa Payload && rm -r Payload)
       - uses: actions/upload-artifact@v7
-        with: { name: ipa, path: ios/out/ViecTheoTuan.ipa, if-no-files-found: error }
-      - name: Mở thử trên iPhone giả lập
+        with: { name: ViecTheoTuan-iOS, path: ios/out/ViecTheoTuan.ipa, if-no-files-found: error }
+      - name: Thử trên iPhone giả lập
+        timeout-minutes: 20
         run: |
+          set -o pipefail
           cd ios
-          xcodebuild -project ViecTheoTuan.xcodeproj -scheme ViecTheoTuan -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -5
           id=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries[]|select(.key|contains("iOS"))|.value[]|select(.name|startswith("iPhone"))]|last|.udid')
-          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
-          xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/ViecTheoTuan.app
-          xcrun simctl launch "$id" com.thatgreat.viectheotuan
-          sleep 25
-          xcrun simctl io "$id" screenshot out/app.png
-          xcrun simctl spawn "$id" launchctl list | grep com.thatgreat.viectheotuan
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: screenshot, path: ios/out/app.png, if-no-files-found: ignore }
+          xcodebuild test -project ViecTheoTuan.xcodeproj -scheme ViecTheoTuan -destination "id=$id" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO | grep -E "error:|Test Case|Test Suite|\\*\\*"

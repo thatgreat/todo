@@ -16,7 +16,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 /// Mở trang Việc theo tuần trong cửa sổ riêng. Việc và đăng nhập do trang đó giữ, ứng dụng không lưu gì thêm.
 final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate {
-    private let home = URL(string: Bundle.main.object(forInfoDictionaryKey: "AppURL") as? String ?? "") ?? URL(string: "https://claude.ai")!
+    /// Địa chỉ trang riêng của người dùng, dán vào ở lần mở đầu tiên. Không đặt sẵn vì mã nguồn công khai.
+    private var home: URL? {
+        get { UserDefaults.standard.url(forKey: "home") }
+        set { UserDefaults.standard.set(newValue, forKey: "home") }
+    }
     private var web: WKWebView!
     private let errorView = UIStackView()
 
@@ -63,13 +67,38 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate 
             errorView.centerYAnchor.constraint(equalTo: safe.centerYAnchor),
             errorView.widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -48),
         ])
-        web.load(URLRequest(url: home))
+        if let home { web.load(URLRequest(url: home)) }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if home == nil && presentedViewController == nil { askForLink() }
+    }
+
+    private func askForLink(_ message: String = "Dán đường link của trang Việc theo tuần trên Claude. Bạn chỉ cần làm một lần.") {
+        let alert = UIAlertController(title: "Mở trang của bạn", message: message, preferredStyle: .alert)
+        alert.addTextField {
+            $0.placeholder = "https://claude.ai/artifact/…"
+            $0.keyboardType = .URL
+            $0.autocapitalizationType = .none
+            $0.autocorrectionType = .no
+        }
+        alert.addAction(UIAlertAction(title: "Mở", style: .default) { [weak self, weak alert] _ in
+            guard let self else { return }
+            let text = (alert?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let url = URL(string: text), url.scheme == "https", url.host == "claude.ai", url.path.contains("/artifact/") else {
+                return self.askForLink("Link chưa đúng. Link cần bắt đầu bằng https://claude.ai/artifact/")
+            }
+            self.home = url
+            self.web.load(URLRequest(url: url))
+        })
+        present(alert, animated: true)
     }
 
     private func reload() {
         errorView.isHidden = true
         web.isHidden = false
-        if web.url == nil { web.load(URLRequest(url: home)) } else { web.reload() }
+        if web.url != nil { web.reload() } else if let home { web.load(URLRequest(url: home)) } else { askForLink() }
     }
 
     private func isInside(_ url: URL) -> Bool {
