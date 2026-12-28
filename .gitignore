@@ -1,3 +1,7 @@
 node_modules/
 .firebase/
 *.log
+ios/build/
+ios/out/
+ios/*.xcodeproj/
+ios/App/Info.plist
