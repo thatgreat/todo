@@ -92,3 +92,4 @@ main{display:flex;flex-direction:column}#dt{align-self:flex-start}#rate{order:1;
 li,li>.ic{min-height:56px}}
 #groups #user{margin-left:auto;flex:none;font-size:14px;font-weight:400;padding:6px 10px}footer button{padding:0;font-size:14px;color:var(--dim)}
 #login{max-width:420px;margin:18vh auto;text-align:center;padding:0 16px}#login p{color:var(--dim);margin:10px 0 24px}#login .go{padding:0 24px}#login #lerr{color:light-dark(#b3261e,#ff9d94)}
+#login a{color:var(--acc)}
