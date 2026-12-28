@@ -1,5 +1,5 @@
 // Lớp dữ liệu: Firebase Authentication + Cloud Firestore.
-// Mỗi người có một vùng riêng: users/{uid}/tasks, users/{uid}/tops, users/{uid}/left.
+// Mỗi người có một vùng riêng: users/{uid}/tasks, users/{uid}/tops, users/{uid}/left, users/{uid}/prefs.
 // Cấu hình lấy từ /__/firebase/init.json do Firebase Hosting tự cung cấp, nên repo không chứa khóa nào.
 import{initializeApp}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import{getAuth,connectAuthEmulator,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signInWithRedirect,getRedirectResult,signOut}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
@@ -28,6 +28,9 @@ function open(uid){
     update:(id,v)=>updateDoc(ref('tasks',id),v),
     remove:id=>deleteDoc(ref('tasks',id)),
     restore:({id,...t})=>setDoc(ref('tasks',id),t),
+    // Nền đã chọn: {color} hoặc {photo}, dùng chung cho mọi máy của người đó.
+    watchBg:next=>onSnapshot(ref('prefs','bg'),s=>next(s.data()||{}),()=>{}),
+    setBg:v=>setDoc(ref('prefs','bg'),v),
     setTop:t=>setDoc(ref('tops',t.group+'_'+t.date),{date:t.date,group:t.group,task:t.id}),
     async importAll(d){
       const all=['tasks','tops','left'].flatMap(n=>(d[n]||[]).map(({id,...v})=>[ref(n,String(id)),v]));

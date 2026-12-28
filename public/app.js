@@ -105,11 +105,46 @@ $('eCancel').onclick=()=>$('dlg').close();$('dlg').onclose=()=>editing=null;
 function tick(){const n=today();if(n===seen)return;const was=seen;seen=n;if(date===was)go(n);else render();rollover()}
 setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();rollover()}});
 
+// Nền: mỗi màu đi kèm giao diện sáng hoặc tối để chữ luôn dễ đọc. 'auto' theo cài đặt của máy.
+const BGS=[['auto','Theo máy'],['vang','Vàng nhạt','#fff4c7'],['xanhla','Xanh lá','#dff1de'],['xanhduong','Xanh dương','#dcebfa'],['hong','Hồng','#fbe3ea'],['den','Đen','#000000',1],['xanhdem','Xanh đêm','#12233d',1],['rung','Rừng đêm','#12291f',1]];
+let bg={},stopBg=null;
+function paint(){
+  const r=document.documentElement,b=BGS.find(x=>x[0]===bg.color),photo=/^data:image\/jpeg;base64,[\w+/=]+$/.test(bg.photo||'');
+  r.classList.toggle('photo',photo);
+  if(photo){r.dataset.theme='dark';r.style.removeProperty('--bg');r.style.setProperty('--photo',`url(${bg.photo})`)}
+  else{r.style.removeProperty('--photo');
+    if(b?.[2]){r.dataset.theme=b[3]?'dark':'light';r.style.setProperty('--bg',b[2])}
+    else{delete r.dataset.theme;r.style.removeProperty('--bg')}}
+  $('tc').content=getComputedStyle(document.body).backgroundColor;
+  const on=photo?'':b?b[0]:'auto';
+  $('sw').innerHTML=BGS.map(([id,n,c])=>`<button data-bg="${id}" aria-pressed="${id===on}"><i style="background:${c||'linear-gradient(135deg,#f4f4f3 50%,#1c1c1c 50%)'}"></i>${n}</button>`).join('');
+}
+const setBg=v=>{bg=v;paint();save(store.setBg(v))};
+// Thu nhỏ ảnh để vừa giới hạn 1 MB cho mỗi bản ghi của Firestore
+async function shrink(file){
+  const url=URL.createObjectURL(file);
+  try{const im=new Image;im.src=url;await im.decode();
+    for(let max=1600,q=.8;max>300;max*=.8,q=Math.max(.5,q-.1)){
+      const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',q);if(d.length<7e5)return d}
+    throw new Error('Ảnh quá lớn')}
+  finally{URL.revokeObjectURL(url)}
+}
+$('bgb').onclick=()=>$('bgd').showModal();$('bgx').onclick=()=>$('bgd').close();
+$('sw').onclick=e=>{const id=e.target.closest('[data-bg]')?.dataset.bg;if(!id||!store)return;setBg({color:id});$('sw').querySelector(`[data-bg=${id}]`).focus()};
+$('pick').onclick=()=>$('pic').click();
+$('pic').onchange=async e=>{const f=e.target.files[0],s=store;e.target.value='';if(!f||!s)return;
+  try{const photo=await shrink(f);if(store===s)setBg({photo})}catch{$('bgd').close();toast('Không mở được ảnh này. Hãy chọn ảnh khác.')}};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
+paint();
+
 // Đăng nhập xong mới mở dữ liệu của người đó; đăng xuất thì dọn sạch màn hình
 onUser(s=>{
-  stop.forEach(f=>f());stop=[];clearTimeout(timer);wk='';store=s;tasks=[];tops={};left=[];err='';
+  stop.forEach(f=>f());stop=[];stopBg?.();stopBg=null;bg={};paint();clearTimeout(timer);wk='';store=s;tasks=[];tops={};left=[];err='';
   $('login').hidden=!!s;document.querySelector('main').hidden=!s;
-  if(!s){if($('dlg').open)$('dlg').close();return}
+  if(!s){for(const d of[$('dlg'),$('bgd')])if(d.open)d.close();return}
+  stopBg=s.watchBg(v=>{bg=v;paint()});
   watch();render();rollover();
 });
 $('signin').onclick=async()=>{$('lerr').textContent='';try{await signIn()}catch(e){
