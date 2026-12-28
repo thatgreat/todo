@@ -1,6 +1,6 @@
 # Todo
 
-Ứng dụng quản lý công việc cá nhân, gồm 2 nhóm Cty và Cá nhân. Mỗi nhóm chia theo tuần, mỗi ngày có một danh sách việc.
+Ứng dụng quản lý công việc cá nhân, gồm 2 nhóm Công ty và Cá nhân. Mỗi nhóm chia theo tuần, mỗi ngày có một danh sách việc.
 
 - Mỗi ngày chọn 1 việc quan trọng nhất, hiện màu tím nhạt.
 - Việc chưa xong tự chuyển sang hôm nay khi mở trang vào ngày mới.

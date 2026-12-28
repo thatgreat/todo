@@ -99,7 +99,7 @@ function openEdit(t,v){editing=t;$('eTitle').value=v.title;$('eDate').value=v.da
 const vals=()=>({title:$('eTitle').value.trim(),date:$('eDate').value,group:$('eGroup').value,note:$('eNote').value.trim()});
 $('edit').onsubmit=e=>{e.preventDefault();const t=editing,v=vals();if(!v.title||!v.date)return;$('dlg').close();
   const old={title:t.title,date:t.date,group:t.group,note:t.note||''};if(JSON.stringify(old)===JSON.stringify({title:v.title,date:v.date,group:v.group,note:v.note}))return;
-  save(store.update(t.id,v));if(v.date!==t.date||v.group!==t.group)toast(`Đã chuyển sang ${v.group==='cty'?'Cty':'Cá nhân'}, ngày ${dm(v.date)}.`,()=>save(store.update(t.id,{date:t.date,group:t.group})))};
+  save(store.update(t.id,v));if(v.date!==t.date||v.group!==t.group)toast(`Đã chuyển sang ${v.group==='cty'?'Công ty':'Cá nhân'}, ngày ${dm(v.date)}.`,()=>save(store.update(t.id,{date:t.date,group:t.group})))};
 $('eDel').onclick=()=>{const t=editing;$('dlg').close();save(store.remove(t.id));toast('Đã xóa việc.',()=>save(store.restore(t)))};
 $('eCancel').onclick=()=>$('dlg').close();$('dlg').onclose=()=>editing=null;
 function tick(){const n=today();if(n===seen)return;const was=seen;seen=n;if(date===was)go(n);else render();rollover()}
