@@ -42,3 +42,7 @@ Cần thêm Java 25 cho bản mô phỏng Firebase.
 Thư mục `ios/` là ứng dụng iPhone mở trang Việc theo tuần trên Claude trong cửa sổ riêng, dùng chung dữ liệu với trang đó. Lần mở đầu, ứng dụng hỏi đường link của trang.
 
 GitHub tự dựng file `.ipa` chưa ký và thử trên iPhone giả lập mỗi khi `ios/` thay đổi. Tải ở tab **Actions**, chọn lần chạy mới nhất, mục **Artifacts**. File cần được ký khi cài, ví dụ bằng Sideloadly trên Windows. Với Apple ID miễn phí, ứng dụng hết hạn sau 7 ngày.
+
+## Tự cập nhật trang
+
+Chạy `bash auto.sh` một lần trong Google Cloud Shell. Sau đó mỗi thay đổi ở `public/` hoặc `firebase.json` trên nhánh `main` được `.github/workflows/deploy.yml` đưa lên Firebase Hosting. Quy tắc bảo mật Firestore không tự cập nhật, cần chạy `bash setup.sh`.
