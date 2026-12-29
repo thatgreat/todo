@@ -104,3 +104,10 @@ li,li>.ic{min-height:56px}}
 .photo body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#000a,#000a),var(--photo) center/cover}
 .photo #ask{background:var(--row)}.photo :is(li,#rate,dialog,#days button){--dim:#b0b0b0}
 @media(max-width:700px){#groups{gap:0}#groups [data-g]{padding:6px 8px;font-size:18px;white-space:nowrap}}
+/* Số thứ tự và tay cầm để kéo */
+li .n{flex:none;width:28px;align-self:center;text-align:right;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}li.top .n{color:var(--topink)}
+li .n+.chk{width:46px}li .grip{width:44px;color:var(--dim);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}li.top .grip{color:var(--topink)}
+#open{position:relative}#open:has(.drag) li:not(.drag){transition:transform .15s}
+li.drag{position:relative;z-index:2;box-shadow:0 6px 20px #0006;cursor:grabbing}li.drag .grip{cursor:grabbing}
+@media(prefers-reduced-motion:reduce){#open li{transition:none!important}}
+@media(max-width:700px){li:has(.n) .star{width:42px}li .grip{width:40px}}

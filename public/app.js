@@ -9,11 +9,14 @@ const today=()=>key(new Date()),dm=k=>+k.slice(8)+'/'+ +k.slice(5,7);
 const weekNo=m=>{const t=day(plus(m,3));return 1+Math.round((day(plus(m,0))-day(monday(t.getFullYear()+'-01-04')))/6048e5)};
 const NAMES=['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật'],SHORT=['T2','T3','T4','T5','T6','T7','CN'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const CHECK='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M7.8 12.3l3 3 5.5-6"/></svg>',STAR='<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg>';
-let group='cty',date=today(),showDone=false,tasks=[],tops={},left=[],store=null,rolling=false,loaded=0,stop=[],wk='',timer,err='',editing=null,seen=today();
+const CHECK='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M7.8 12.3l3 3 5.5-6"/></svg>',STAR='<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg>',GRIP='<svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>';
+let drag=null,group='cty',date=today(),showDone=false,tasks=[],tops={},left=[],store=null,rolling=false,loaded=0,stop=[],wk='',timer,err='',editing=null,seen=today();
 try{if(localStorage.getItem('nhom')==='canhan')group='canhan'}catch{}
 
 const topOf=(g,k)=>{const id=tops[g+'_'+k];return id&&tasks.some(t=>t.id===id&&t.group===g&&t.date===k)?id:null};
+// Việc chưa từng sắp xếp thì theo lúc tạo, nên việc mới luôn nằm cuối. Việc quan trọng nhất chưa sắp xếp thì nằm đầu.
+const pos=t=>t.order??(topOf(t.group,t.date)===t.id?-Infinity:t.created);
+const byPos=(a,b)=>{const x=pos(a),y=pos(b);return x<y?-1:x>y?1:a.created-b.created||(a.id<b.id?-1:1)};
 const inDay=k=>tasks.filter(t=>t.group===group&&t.date===k);
 // việc từng nằm ở ngày k nhưng chưa xong và đã được chuyển đi
 const movedFrom=(g,k)=>left.filter(x=>x.group===g&&x.date===k&&!tasks.some(t=>t.id===x.task&&t.date===k));
@@ -26,6 +29,7 @@ function stats(gs,k){ // việc quan trọng nhất tính gấp đôi
 const verdict=p=>p>=90?'Xuất sắc':p>=70?'Tốt':p>=50?'Đạt':'Cần cải thiện';
 
 function render(){
+  if(drag)return; // đang kéo thì chờ thả tay rồi mới vẽ lại
   const f=document.activeElement?.dataset?.k,mon=monday(date),now=today();
   document.body.className=group;
   document.querySelectorAll('#groups [data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===group));
@@ -36,9 +40,9 @@ function render(){
     return `<button data-k="d${i}" data-d="${k}" class="${k===now?'now':''}" aria-pressed="${k===date}"${k===now?' aria-current="date"':''}><small><span class="l">${n}</span><span class="s">${SHORT[i]}</span></small><b>${+k.slice(8)}</b><small>${c}</small>${t?`<em class="${t.done?'done':''}" title="Quan trọng nhất: ${esc(t.title)}"><span>${esc(t.title)}</span></em>`:o?'<em class="no" title="Chưa chọn việc quan trọng nhất"><span>Chưa chọn sao</span></em>':''}</button>`}).join('');
   $('title').textContent=(date===now?'Hôm nay, ':'')+(date===now?NAMES[(day(date).getDay()+6)%7].toLowerCase():NAMES[(day(date).getDay()+6)%7])+' '+dm(date);
   const l=inDay(date),id=topOf(group,date);
-  l.sort((a,b)=>(b.id===id)-(a.id===id)||a.created-b.created||(a.id<b.id?-1:1));
+  l.sort(byPos);
   const o=l.filter(t=>!t.done),d=l.filter(t=>t.done);
-  const row=t=>{const s=t.id===id,n=esc(t.title);return `<li data-id="${esc(t.id)}" class="${t.done?'done ':''}${s?'top':''}"><button class="ic chk" data-a="done" data-k="c${esc(t.id)}" role="checkbox" aria-checked="${!!t.done}" aria-label="Đã xong: ${n}">${CHECK}</button><button class="t" data-a="edit" data-k="t${esc(t.id)}"><span>${n}</span>${t.from&&!t.done?`<small>Chuyển từ ${dm(String(t.from))}${t.moves>1?`, đã dời ${+t.moves} lần`:''}</small>`:''}${t.note?`<small>${esc(t.note)}</small>`:''}</button><button class="ic star" data-a="top" data-k="s${esc(t.id)}" aria-pressed="${s}" aria-label="Việc quan trọng nhất: ${n}" title="Việc quan trọng nhất trong ngày">${STAR}</button></li>`};
+  const row=(t,i)=>{const s=t.id===id,n=esc(t.title);return `<li data-id="${esc(t.id)}" class="${t.done?'done ':''}${s?'top':''}">${t.done?'':`<b class="n">${i+1}</b>`}<button class="ic chk" data-a="done" data-k="c${esc(t.id)}" role="checkbox" aria-checked="${!!t.done}" aria-label="Đã xong: ${n}">${CHECK}</button><button class="t" data-a="edit" data-k="t${esc(t.id)}"><span>${n}</span>${t.from&&!t.done?`<small>Chuyển từ ${dm(String(t.from))}${t.moves>1?`, đã dời ${+t.moves} lần`:''}</small>`:''}${t.note?`<small>${esc(t.note)}</small>`:''}</button><button class="ic star" data-a="top" data-k="s${esc(t.id)}" aria-pressed="${s}" aria-label="Việc quan trọng nhất: ${n}" title="Việc quan trọng nhất trong ngày">${STAR}</button>${t.done?'':`<button class="ic grip" data-k="g${esc(t.id)}" aria-label="Di chuyển, đang ở vị trí ${i+1}/${o.length}: ${n}" title="Kéo để đổi vị trí">${GRIP}</button>`}</li>`};
   $('open').innerHTML=o.map(row).join('');$('done').innerHTML=d.map(row).join('');
   $('dt').hidden=!d.length;$('dt').setAttribute('aria-expanded',showDone);$('dt').lastElementChild.textContent='Đã xong '+d.length;$('done').hidden=!showDone;
   const s=stats([group],date),both=stats(['cty','canhan'],date),mv=movedFrom(group,date),past=date<now;
@@ -93,13 +97,48 @@ document.querySelector('main').addEventListener('click',e=>{
   if(b.dataset.a==='done')save(store.update(t.id,{done:!t.done}));
   else if(b.dataset.a==='edit')openEdit(t,t);
   else if(topOf(t.group,t.date)===t.id)toast('Mỗi ngày cần có 1 việc quan trọng nhất. Muốn đổi, nhấn ngôi sao ở việc khác.');
-  else save(store.setTop(t));
+  else{save(store.setTop(t));tops[t.group+'_'+t.date]=t.id;const ids=openIds();arrange([t.id,...ids.filter(x=>x!==t.id)])}
 });
+
+// Sắp xếp việc chưa xong: kéo tay cầm ở cuối dòng, hoặc dùng phím mũi tên lên/xuống khi đang chọn tay cầm
+const openIds=()=>inDay(date).filter(t=>!t.done).sort(byPos).map(t=>t.id);
+function arrange(ids){
+  const ch=ids.map((id,i)=>[id,i]).filter(([id,i])=>tasks.find(t=>t.id===id)?.order!==i);
+  ch.forEach(([id,i])=>tasks.find(t=>t.id===id).order=i);
+  render();if(ch.length)save(store.reorder(ch));
+}
+const move=(id,to)=>{const ids=openIds(),i=ids.indexOf(id);if(i<0||to<0||to>=ids.length)return;ids.splice(to,0,...ids.splice(i,1));arrange(ids)};
+$('open').addEventListener('keydown',e=>{const g=e.target.closest('.grip'),d={ArrowUp:-1,ArrowDown:1}[e.key];if(!g||!d)return;
+  e.preventDefault();const id=g.closest('li').dataset.id;move(id,openIds().indexOf(id)+d);$('open').querySelector(`[data-k="${CSS.escape('g'+id)}"]`)?.focus()});
+$('open').addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.grip');if(!g||e.button||drag)return;e.preventDefault();
+  const li=g.closest('li'),rows=[...$('open').children],from=rows.indexOf(li);
+  const box=rows.map(r=>({y:r.offsetTop,h:r.offsetHeight})),step=box[from].h+4;
+  drag={li,rows,from,to:from,box,step,y:e.clientY,start:e.clientY+scrollY,id:e.pointerId};
+  g.setPointerCapture(e.pointerId);li.classList.add('drag');requestAnimationFrame(follow);
+});
+function follow(){
+  const d=drag;if(!d)return;
+  const edge=d.y<70?d.y-70:d.y>innerHeight-70?d.y-innerHeight+70:0;if(edge)scrollBy(0,edge/6);
+  const first=d.box[0],last=d.box.at(-1),me=d.box[d.from];
+  const dy=Math.max(first.y-me.y,Math.min(last.y+last.h-me.y-me.h,d.y+scrollY-d.start)),mid=me.y+dy+(dy>0?me.h:0);
+  d.to=d.from;d.box.forEach((b,i)=>{const c=b.y+b.h/2;if(i<d.from&&mid<c)d.to=Math.min(d.to,i);if(i>d.from&&mid>c)d.to=i});
+  d.rows.forEach((r,i)=>{const s=i===d.from?0:i>d.from&&i<=d.to?-1:i<d.from&&i>=d.to?1:0;
+    r.style.transform=`translateY(${i===d.from?dy:s*d.step}px)`;r.querySelector('.n').textContent=(i===d.from?d.to:i+s)+1});
+  requestAnimationFrame(follow);
+}
+addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)drag.y=e.clientY});
+const drop=ok=>e=>{const d=drag;if(!d||e.pointerId!==d.id)return;drag=null;
+  if(ok&&d.to!==d.from){const ids=d.rows.map(r=>r.dataset.id);ids.splice(d.to,0,...ids.splice(d.from,1));
+    const now=openIds();arrange([...ids.filter(x=>now.includes(x)),...now.filter(x=>!ids.includes(x))])}
+  else render()};
+addEventListener('pointerup',drop(true));addEventListener('pointercancel',drop(false));
 function openEdit(t,v){editing=t;$('eTitle').value=v.title;$('eDate').value=v.date;$('eGroup').value=v.group;$('eNote').value=v.note||'';if(!$('dlg').open)$('dlg').showModal()}
 const vals=()=>({title:$('eTitle').value.trim(),date:$('eDate').value,group:$('eGroup').value,note:$('eNote').value.trim()});
 $('edit').onsubmit=e=>{e.preventDefault();const t=editing,v=vals();if(!v.title||!v.date)return;$('dlg').close();
   const old={title:t.title,date:t.date,group:t.group,note:t.note||''};if(JSON.stringify(old)===JSON.stringify({title:v.title,date:v.date,group:v.group,note:v.note}))return;
-  save(store.update(t.id,v));if(v.date!==t.date||v.group!==t.group)toast(`Đã chuyển sang ${v.group==='cty'?'Công ty':'Cá nhân'}, ngày ${dm(v.date)}.`,()=>save(store.update(t.id,{date:t.date,group:t.group})))};
+  const away=v.date!==t.date||v.group!==t.group;if(away)v.order=Date.now(); // sang ngày hoặc nhóm khác thì nằm cuối
+  save(store.update(t.id,v));if(away)toast(`Đã chuyển sang ${v.group==='cty'?'Công ty':'Cá nhân'}, ngày ${dm(v.date)}.`,()=>save(store.update(t.id,{date:t.date,group:t.group,order:t.order??t.created})))};
 $('eDel').onclick=()=>{const t=editing;$('dlg').close();save(store.remove(t.id));toast('Đã xóa việc.',()=>save(store.restore(t)))};
 $('eCancel').onclick=()=>$('dlg').close();$('dlg').onclose=()=>editing=null;
 function tick(){const n=today();if(n===seen)return;const was=seen;seen=n;if(date===was)go(n);else render();rollover()}

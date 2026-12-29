@@ -28,6 +28,8 @@ function open(uid){
     update:(id,v)=>updateDoc(ref('tasks',id),v),
     remove:id=>deleteDoc(ref('tasks',id)),
     restore:({id,...t})=>setDoc(ref('tasks',id),t),
+    // list: [[id, thứ tự]], ghi cùng lúc để máy khác không thấy trạng thái dở dang.
+    reorder(list){const b=writeBatch(db);list.forEach(([id,order])=>b.update(ref('tasks',id),{order}));return b.commit()},
     // Nền đã chọn: {color} hoặc {photo}, dùng chung cho mọi máy của người đó.
     watchBg:next=>onSnapshot(ref('prefs','bg'),s=>next(s.data()||{}),()=>{}),
     setBg:v=>setDoc(ref('prefs','bg'),v),
