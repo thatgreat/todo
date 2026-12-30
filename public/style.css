@@ -110,4 +110,5 @@ li .n+.chk{width:46px}li .grip{width:44px;color:var(--dim);touch-action:none;cur
 #open{position:relative}#open:has(.drag) li:not(.drag){transition:transform .15s}
 li.drag{position:relative;z-index:2;box-shadow:0 6px 20px #0006;cursor:grabbing}li.drag .grip{cursor:grabbing}
 @media(prefers-reduced-motion:reduce){#open li{transition:none!important}}
-@media(max-width:700px){li:has(.n) .star{width:42px}li .grip{width:40px}}
+@media(max-width:700px){li .n{width:24px}li .n+.chk{width:42px}li:has(.n) :is(.star,.next){width:38px}li .grip{width:38px}}
+li .next{width:44px;color:var(--dim)}li.top .next{color:var(--topink)}@media(max-width:700px){li .next svg{width:21px}}
