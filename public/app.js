@@ -1,4 +1,4 @@
-import{onUser,signIn,signOutUser,redirectError}from'./store.js';
+import{onUser,signIn,signInWithCode,signOutUser,redirected}from'./store.js';
 
 const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
@@ -91,12 +91,13 @@ $('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b)go(b.dataset.d)}
 $('prev').onclick=()=>go(plus(date,-7));$('next').onclick=()=>go(plus(date,7));$('now').onclick=()=>go(today());
 $('go').onchange=e=>e.target.value&&go(e.target.value);
 $('dt').onclick=()=>{showDone=!showDone;render()};
+let newest={}; // gõ nhiều việc liên tiếp: việc trước có thể chưa kịp vào danh sách
 $('add').onsubmit=e=>{e.preventDefault();const title=$('new').value.trim();if(!title||!store)return;
   $('new').value='';$('new').focus();
   // Việc mới lên đầu danh sách
-  const l=inDay(date).filter(t=>!t.done).sort(byPos),first=l[0];let min=Math.min(1,...l.map(pos).filter(Number.isFinite));
+  const l=inDay(date).filter(t=>!t.done).sort(byPos),first=l[0],k=group+date;let min=Math.min(1,...(newest.k===k?[newest.order]:[]),...l.map(pos).filter(Number.isFinite));
   if(first&&!Number.isFinite(pos(first))){first.order=--min;save(store.reorder([[first.id,min]]))}
-  save(store.add({title,note:'',group,date,done:false,created:Date.now(),order:min-1}))};
+  save(store.add({title,note:'',group,date,done:false,created:Date.now(),order:min-1}));newest={k,order:min-1}};
 document.querySelector('main').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const t=tasks.find(t=>t.id===b.closest('li').dataset.id);if(!t)return;
   if(b.dataset.a==='done')save(store.update(t.id,{done:!t.done}));
@@ -185,18 +186,34 @@ $('pic').onchange=async e=>{const f=e.target.files[0],s=store;e.target.value='';
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
 paint();
 
+// Trang /ma trong Safari: đăng nhập Google để lấy mã dán vào biểu tượng trên iPhone
+const MA=new URLSearchParams(location.search).has('ma');
+$('maurl').textContent=location.host+'/ma';
+const showCode=c=>{if(!c)return;$('maget').hidden=true;$('macopy').hidden=false;$('mat').textContent='Mã dùng được trong 1 giờ. Sao chép, mở lại biểu tượng Todo rồi dán vào. Đừng gửi mã này cho ai.';
+  $('macopy').onclick=async()=>{try{await navigator.clipboard.writeText(c);$('maerr').textContent='Đã sao chép. Giờ bạn mở biểu tượng Todo và dán mã.'}catch{$('maerr').textContent='Chưa sao chép được. Hãy nhấn lại.'}}};
+$('maget').onclick=async()=>{$('maerr').textContent='';try{showCode(await signIn())}catch(e){$('maerr').textContent=why(e)}};
+// Ghi nhớ đã bấm đăng nhập, để khi quay về mà vẫn chưa vào được thì chỉ ngay cách khác
+const tried=v=>{try{if(v)localStorage.setItem('dangnhap',v);else{const t=+localStorage.getItem('dangnhap');localStorage.removeItem('dangnhap');return Date.now()-t<36e5}}catch{}return false};
+const why=e=>`Chưa đăng nhập được${e?.code?` (${e.code})`:''}. Hãy kiểm tra mạng rồi thử lại.`;
+async function stuck(){const{error}=await redirected;if(store)return;const t=tried(null);if(!error&&!t)return;
+  $('alt').open=true;$('lerr').textContent=error?why(error):'Todo chưa nhận được kết quả đăng nhập từ Google. Hãy làm theo cách bên dưới.'}
+$('byc').onsubmit=async e=>{e.preventDefault();const c=$('cin').value.replace(/\s/g,'');if(!c)return;$('lerr').textContent='Đang đăng nhập…';
+  try{await signInWithCode(c);$('cin').value='';$('lerr').textContent=''}
+  catch(e){$('lerr').textContent=e?.code==='auth/network-request-failed'?why(e):'Mã không đúng hoặc đã hết hạn. Hãy lấy mã mới trong Safari.'}};
+
 // Đăng nhập xong mới mở dữ liệu của người đó; đăng xuất thì dọn sạch màn hình
 onUser(s=>{
   stop.forEach(f=>f());stop=[];stopBg?.();stopBg=null;bg={};paint();clearTimeout(timer);wk='';store=s;tasks=[];tops={};left=[];err='';
+  $('ma').hidden=!MA;if(MA)return;
   $('login').hidden=!!s;document.querySelector('main').hidden=!s;
-  if(!s){for(const d of[$('dlg'),$('setd')])if(d.open)d.close();return}
-  stopBg=s.watchBg(v=>{bg=v;paint()});
+  if(!s){for(const d of[$('dlg'),$('setd')])if(d.open)d.close();stuck();return}
+  tried(null);stopBg=s.watchBg(v=>{bg=v;paint()});
   $('who').textContent=s.email;watch();render();rollover();
 });
-$('signin').onclick=async()=>{$('lerr').textContent='';try{await signIn()}catch(e){
-  if(!/popup-closed|cancelled-popup/.test(e?.code))$('lerr').textContent=e?.code==='auth/popup-blocked'?'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép rồi thử lại.':'Chưa đăng nhập được. Hãy kiểm tra mạng rồi thử lại.'}};
+$('signin').onclick=async()=>{$('lerr').textContent='';tried(Date.now());try{await signIn()}catch(e){tried(null);
+  if(!/popup-closed|cancelled-popup/.test(e?.code))$('lerr').textContent=e?.code==='auth/popup-blocked'?'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép rồi thử lại.':why(e)}};
 $('user').onclick=()=>signOutUser();
-redirectError.then(e=>{if(e)$('lerr').textContent='Chưa đăng nhập được. Hãy thử lại.'});
+redirected.then(r=>{if(!MA)return;showCode(r.code);if(r.error)$('maerr').textContent=why(r.error)});
 
 // Nhập file sao lưu {tasks,tops,left}. Giữ nguyên mã từng việc nên nhập lại không tạo bản trùng.
 $('imp').onclick=()=>$('file').click();

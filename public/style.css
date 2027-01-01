@@ -112,3 +112,6 @@ li.drag{position:relative;z-index:2;box-shadow:0 6px 20px #0006;cursor:grabbing}
 @media(prefers-reduced-motion:reduce){#open li{transition:none!important}}
 @media(max-width:700px){li .n{width:24px}li .n+.chk{width:42px}li:has(.n) :is(.star,.next){width:38px}li .grip{width:38px}}
 li .next{width:44px;color:var(--dim)}li.top .next{color:var(--topink)}@media(max-width:700px){li .next svg{width:21px}}
+#ma{max-width:420px;margin:18vh auto;text-align:center;padding:0 16px}#ma p{color:var(--dim);margin:10px 0 24px}#ma .go{padding:0 24px}
+#alt{text-align:left;background:var(--row);border-radius:8px;padding:4px 16px;margin-bottom:20px}#alt summary{min-height:44px;display:flex;align-items:center;cursor:pointer}#alt ol{margin:0 0 12px;padding-left:20px}#alt ol li{display:list-item;background:none;min-height:0;margin-bottom:6px}#alt b{overflow-wrap:anywhere}
+#byc{display:flex;gap:6px;margin-bottom:14px}#byc .go{flex:none;padding:0 16px}#byc input{background:var(--bg)}

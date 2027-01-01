@@ -2,7 +2,7 @@
 // Mỗi người có một vùng riêng: users/{uid}/tasks, users/{uid}/tops, users/{uid}/left, users/{uid}/prefs.
 // Cấu hình lấy từ /__/firebase/init.json do Firebase Hosting tự cung cấp, nên repo không chứa khóa nào.
 import{initializeApp}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import{getAuth,connectAuthEmulator,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signInWithRedirect,getRedirectResult,signOut}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import{getAuth,connectAuthEmulator,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signInWithRedirect,signInWithCredential,getRedirectResult,signOut}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import{initializeFirestore,connectFirestoreEmulator,persistentLocalCache,persistentMultipleTabManager,collection,doc,query,where,onSnapshot,getDocs,setDoc,updateDoc,deleteDoc,writeBatch}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 // Đăng nhập chuyển trang chỉ chạy ổn trên iPhone khi trang nằm ở tên miền firebaseapp.com.
@@ -14,8 +14,12 @@ const app=initializeApp(config),auth=getAuth(app);
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 if(local){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080)}
 
-export const signIn=()=>(local?signInWithPopup:signInWithRedirect)(auth,new GoogleAuthProvider);
-export const redirectError=local?Promise.resolve():getRedirectResult(auth).then(()=>{},e=>e);
+// Biểu tượng trên iPhone có vùng đăng nhập riêng và có thể không nhận được kết quả từ Google.
+// Khi đó người dùng lấy mã (ID token của Google, hết hạn sau 1 giờ) trong Safari rồi dán vào biểu tượng.
+export const codeOf=r=>r&&GoogleAuthProvider.credentialFromResult(r)?.idToken||'';
+export const signIn=()=>(local?signInWithPopup:signInWithRedirect)(auth,new GoogleAuthProvider).then(codeOf);
+export const signInWithCode=c=>signInWithCredential(auth,GoogleAuthProvider.credential(c));
+export const redirected=local?Promise.resolve({code:''}):getRedirectResult(auth).then(r=>({code:codeOf(r)}),error=>({code:'',error}));
 export const signOutUser=()=>signOut(auth);
 export const onUser=fn=>onAuthStateChanged(auth,u=>fn(u?{...open(u.uid),email:u.email||''}:null));
 

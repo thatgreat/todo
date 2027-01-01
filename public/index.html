@@ -8,7 +8,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" id="tc" content="#f4f4f3">
 <link rel="stylesheet" href="style.css">
-</head><body><section id="login" hidden><h1>Todo</h1><p>Đăng nhập để xem công việc của bạn trên mọi máy.</p><button class="go" id="signin">Đăng nhập bằng Google</button><p id="lerr" role="alert"></p><p><a href="Todo.mobileconfig">Cài biểu tượng Todo lên iPhone</a></p></section>
+</head><body><section id="login" hidden><h1>Todo</h1><p>Đăng nhập để xem công việc của bạn trên mọi máy.</p><button class="go" id="signin">Đăng nhập bằng Google</button><p id="lerr" role="alert"></p><details id="alt"><summary>Đăng nhập xong mà không vào được?</summary>
+<ol><li>Mở <b>Safari</b>, vào địa chỉ <b id="maurl"></b></li><li>Nhấn Lấy mã, đăng nhập Google, rồi nhấn Sao chép mã.</li><li>Quay lại đây, dán mã vào ô dưới.</li></ol>
+<form id="byc"><input id="cin" aria-label="Mã đăng nhập" placeholder="Dán mã vào đây" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="go">Vào Todo</button></form></details>
+<p><a href="Todo.mobileconfig">Cài biểu tượng Todo lên iPhone</a></p></section>
+<section id="ma" hidden><h1>Mã đăng nhập</h1><p id="mat">Dùng khi biểu tượng Todo trên iPhone không vào được sau khi đăng nhập Google.</p><button class="go" id="maget">Lấy mã</button><button class="go" id="macopy" hidden>Sao chép mã</button><p id="maerr" role="status"></p></section>
 <main hidden>
 <nav id="groups" aria-label="Nhóm công việc"><button data-g="cty">Công ty</button><button data-g="canhan">Cá nhân</button><button class="ic" id="set" aria-label="Cài đặt" title="Cài đặt"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></nav>
 <section id="week" aria-label="Tuần">

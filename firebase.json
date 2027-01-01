@@ -23,6 +23,13 @@
           }
         ]
       }
+    ],
+    "redirects": [
+      {
+        "source": "/ma",
+        "destination": "/?ma",
+        "type": 302
+      }
     ]
   },
   "emulators": {
